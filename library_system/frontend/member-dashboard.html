@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LibraryOS — My Library</title>
+<link rel="stylesheet" href="css/style.css"/>
+<style>
+  /* Member-specific extras */
+  .book-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 18px;
+    padding: 20px;
+  }
+  .book-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: transform 0.15s, box-shadow 0.15s;
+    cursor: pointer;
+    animation: fadeUp 0.4s ease both;
+  }
+  .book-card:hover { transform: translateY(-3px); box-shadow: 0 10px 28px var(--shadow); }
+  .book-card-cover {
+    height: 120px;
+    background: linear-gradient(135deg, var(--ink-soft), #2a2620);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .book-card-cover img { width:100%; height:100%; object-fit:cover; }
+  .book-card-cover .avail-badge {
+    position: absolute;
+    top: 8px; right: 8px;
+    font-size: 0.65rem;
+  }
+  .book-card-info { padding: 12px; }
+  .book-card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 0.88rem;
+    color: var(--ink);
+    margin-bottom: 4px;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .book-card-meta { font-size: 0.72rem; color: var(--muted); }
+
+  .loan-timeline {
+    position: relative;
+    padding-left: 24px;
+  }
+  .loan-timeline::before {
+    content: '';
+    position: absolute;
+    left: 7px; top: 0; bottom: 0;
+    width: 2px;
+    background: var(--border);
+  }
+  .timeline-item {
+    position: relative;
+    padding: 0 0 20px 16px;
+  }
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: -9px; top: 5px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--gold);
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 2px var(--gold);
+  }
+  .timeline-item.overdue::before { background: #ef4444; box-shadow: 0 0 0 2px #ef4444; }
+  .timeline-item.returned::before { background: var(--sage); box-shadow: 0 0 0 2px var(--sage); }
+  .timeline-title { font-weight: 500; font-size: 0.9rem; color: var(--ink); }
+  .timeline-meta  { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+  .fine-alert {
+    background: linear-gradient(135deg, #fff5f5, #fef2f2);
+    border: 1px solid #fca5a5;
+    border-radius: 10px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+    animation: fadeUp 0.4s ease both;
+  }
+  .fine-alert .alert-icon { font-size: 1.8rem; }
+  .fine-alert h4 { color: #991b1b; font-size: 0.95rem; margin-bottom: 2px; }
+  .fine-alert p  { color: #b91c1c; font-size: 0.82rem; }
+
+  .search-hero {
+    background: var(--ink);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .search-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 80% at 80% 50%, rgba(201,168,76,0.12), transparent);
+  }
+  .search-hero h3 {
+    font-family: 'Playfair Display', serif;
+    color: var(--cream);
+    font-size: 1.3rem;
+    margin-bottom: 14px;
+    position: relative;
+  }
+  .search-hero .search-row {
+    display: flex;
+    gap: 10px;
+    position: relative;
+  }
+  .search-hero input {
+    flex: 1;
+    padding: 11px 16px;
+    border-radius: 7px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+  }
+  .search-hero input::placeholder { color: rgba(255,255,255,0.35); }
+  .search-hero input:focus { border-color: var(--gold); background: rgba(255,255,255,0.12); }
+  .search-hero select {
+    padding: 11px 14px;
+    border-radius: 7px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    outline: none;
+    cursor: pointer;
+  }
+  .search-hero select option { background: var(--ink); }
+  .search-hero .btn-search {
+    padding: 11px 22px;
+    background: var(--gold);
+    color: var(--ink);
+    border: none;
+    border-radius: 7px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 0.88rem;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .search-hero .btn-search:hover { background: var(--gold2); }
+</style>
+</head>
+<body>
+
+<!-- ── Sidebar ───────────────────────────────────────────────── -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand">Library<span>OS</span></div>
+    <div class="sub">Member Portal</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">My Library</div>
+    <a class="nav-item active" data-page="home" onclick="showPage('home')">
+      <span class="nav-ico">🏠</span> Home
+    </a>
+    <a class="nav-item" data-page="browse" onclick="showPage('browse')">
+      <span class="nav-ico">📚</span> Browse Books
+    </a>
+
+    <div class="nav-section">My Account</div>
+    <a class="nav-item" data-page="myloans" onclick="showPage('myloans')">
+      <span class="nav-ico">🔄</span> My Loans
+    </a>
+    <a class="nav-item" data-page="myreservations" onclick="showPage('myreservations')">
+      <span class="nav-ico">📌</span> My Reservations
+    </a>
+    <a class="nav-item" data-page="myfines" onclick="showPage('myfines')">
+      <span class="nav-ico">💰</span> My Fines
+    </a>
+  </nav>
+  <div class="sidebar-footer">LibraryOS v2.0 · Member Portal</div>
+</aside>
+
+<!-- ── Main ─────────────────────────────────────────────────── -->
+<main class="main">
+  <header class="topbar">
+    <div class="topbar-title" id="pageTitle">My Library</div>
+    <div id="topbarUser"></div>
+  </header>
+
+  <div class="page-body">
+
+    <!-- ══ HOME ════════════════════════════════════════════════ -->
+    <section id="page-home">
+      <div class="page-header">
+        <div>
+          <h2 id="memberGreeting">Welcome</h2>
+          <p id="memberDate"></p>
+        </div>
+      </div>
+
+      <!-- Fine alert (shown if unpaid fines exist) -->
+      <div class="fine-alert" id="fineAlert" style="display:none">
+        <div class="alert-icon">⚠️</div>
+        <div>
+          <h4 id="fineAlertTitle">You have unpaid fines</h4>
+          <p id="fineAlertMsg">Please settle your outstanding fines at the library counter.</p>
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="showPage('myfines')" style="margin-left:auto">View Fines</button>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid" id="memberStatsGrid"></div>
+
+      <!-- Active loans timeline -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div class="card">
+          <div class="card-header"><h3>📖 Currently Borrowed</h3></div>
+          <div class="card-body" id="activeLoansList">
+            <div class="loading"><div class="spinner"></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>📌 My Reservations</h3></div>
+          <div class="card-body" id="activeResList">
+            <div class="loading"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ BROWSE BOOKS ════════════════════════════════════════ -->
+    <section id="page-browse" style="display:none">
+      <div class="search-hero">
+        <h3>Search the Library Catalogue</h3>
+        <div class="search-row">
+          <input id="browseSearch" placeholder="Search by title, author, ISBN…" onkeydown="if(event.key==='Enter')doBrowse()"/>
+          <select id="browseCat">
+            <option value="">All Categories</option>
+          </select>
+          <button class="btn-search" onclick="doBrowse()">Search</button>
+        </div>
+      </div>
+
+      <div id="browseGrid" class="book-grid"></div>
+      <div class="pagination" id="browsePagination" style="padding:0 0 20px;justify-content:center"></div>
+    </section>
+
+    <!-- ══ MY LOANS ════════════════════════════════════════════ -->
+    <section id="page-myloans" style="display:none">
+      <div class="page-header">
+        <div><h2>My Loans</h2><p>Track your borrowed books and due dates</p></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="toolbar">
+            <select class="form-control" id="myLoanFilter" onchange="loadMyLoans()" style="width:auto">
+              <option value="">All Status</option>
+              <option>borrowed</option><option>returned</option>
+              <option>late</option><option>lost</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Book(s)</th><th>Issued By</th><th>Loan Date</th>
+              <th>Due Date</th><th>Return Date</th><th>Status</th>
+            </tr></thead>
+            <tbody id="myLoansBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ MY RESERVATIONS ════════════════════════════════════ -->
+    <section id="page-myreservations" style="display:none">
+      <div class="page-header">
+        <div><h2>My Reservations</h2><p>Reserve books that are currently unavailable</p></div>
+        <button class="btn btn-primary" onclick="openReserveModal()">＋ Reserve a Book</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Book</th><th>Priority</th><th>Expiry</th>
+              <th>Status</th><th>Reserved On</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="myResBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ MY FINES ════════════════════════════════════════════ -->
+    <section id="page-myfines" style="display:none">
+      <div class="page-header">
+        <div><h2>My Fines</h2><p>Overdue fines — please pay at the library counter</p></div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Book</th><th>Due Date</th><th>Overdue Days</th>
+              <th>Amount</th><th>Status</th><th>Calculated</th><th>Paid Date</th>
+            </tr></thead>
+            <tbody id="myFinesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /page-body -->
+</main>
+
+<!-- ══ Reserve Book Modal ════════════════════════════════════ -->
+<div class="modal-overlay" id="reserveModal">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header">
+      <h3>Reserve a Book</h3>
+      <button class="modal-close" onclick="closeModal('reserveModal')">✕</button>
+    </div>
+    <div class="form-group">
+      <label>Select Book *</label>
+      <input class="form-control" id="reserveSearch" placeholder="Type to search books…" oninput="debounce(searchReserveBooks,350)()"/>
+      <select class="form-control" id="reserveBookSel" size="5" style="margin-top:6px; height:120px"></select>
+    </div>
+    <div class="form-group">
+      <label>Expiry Date</label>
+      <input class="form-control" id="reserveExpiry" type="date"/>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('reserveModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveReservation()">Reserve Book</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Book Detail Modal ═════════════════════════════════════ -->
+<div class="modal-overlay" id="bookDetailModal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-header">
+      <h3 id="detailTitle">Book Details</h3>
+      <button class="modal-close" onclick="closeModal('bookDetailModal')">✕</button>
+    </div>
+    <div id="bookDetailBody" style="padding-bottom:8px"></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('bookDetailModal')">Close</button>
+      <button class="btn btn-primary" id="reserveFromDetailBtn">Reserve This Book</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════
+// MEMBER DASHBOARD CONTROLLER
+// ═══════════════════════════════════════════════════════════
+
+let currentUser, memberId;
+let debounceTimers = {};
+let allBooksCache = [];
+
+function debounce(fn, ms) {
+  return function(...args) {
+    clearTimeout(debounceTimers[fn.name]);
+    debounceTimers[fn.name] = setTimeout(() => fn.apply(this, args), ms);
+  };
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  currentUser = requireAuth(['member']);
+  if (!currentUser) return;
+  memberId = currentUser.member_id ?? currentUser.user_id;
+
+  renderTopbar();
+
+  const today = new Date();
+  document.getElementById('memberDate').textContent =
+    today.toLocaleDateString('en-GB', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  document.getElementById('memberGreeting').textContent = `Welcome, ${currentUser.username}`;
+
+  // Preload categories for browse filter
+  const cats = await api.categories().catch(() => ({ results: [] }));
+  const catSel = document.getElementById('browseCat');
+  (cats.results ?? cats).forEach(c => {
+    catSel.innerHTML += `<option value="${c.category_id}">${escHtml(c.category_name)}</option>`;
+  });
+
+  showPage('home');
+});
+
+// ── Page routing ─────────────────────────────────────────────
+const pageTitles = {
+  home: 'My Library', browse: 'Browse Books',
+  myloans: 'My Loans', myreservations: 'My Reservations', myfines: 'My Fines',
+};
+const pageLoaders = {
+  home:           loadHome,
+  browse:         () => doBrowse(),
+  myloans:        loadMyLoans,
+  myreservations: loadMyReservations,
+  myfines:        loadMyFines,
+};
+
+function showPage(page) {
+  document.querySelectorAll('.main .page-body > section').forEach(s => s.style.display = 'none');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const target = document.getElementById('page-' + page);
+  if (target) target.style.display = 'block';
+  document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
+  document.getElementById('pageTitle').textContent = pageTitles[page] || page;
+  if (pageLoaders[page]) pageLoaders[page]();
+}
+
+// ── Home ─────────────────────────────────────────────────────
+async function loadHome() {
+  try {
+    const stats = await api.stats();
+    renderMemberStats(stats);
+    await Promise.all([loadActiveLoans(), loadActiveReservations()]);
+
+    // Show fine alert if unpaid fines
+    if (stats.unpaid_fines > 0) {
+      const alertEl = document.getElementById('fineAlert');
+      alertEl.style.display = 'flex';
+      document.getElementById('fineAlertTitle').textContent =
+        `You have ${stats.unpaid_fines} unpaid fine(s)`;
+      document.getElementById('fineAlertMsg').textContent =
+        `Total outstanding: $${stats.unpaid_amount}. Please settle at the library counter.`;
+    }
+  } catch(e) { console.error(e); }
+}
+
+function renderMemberStats(s) {
+  const grid = document.getElementById('memberStatsGrid');
+  grid.innerHTML = [
+    { label: 'Books Borrowed',       value: s.borrowed_books,        icon: '📖', cls: 'navy' },
+    { label: 'Pending Reservations', value: s.pending_reservations,  icon: '📌', cls: '' },
+    { label: 'Unpaid Fines',         value: s.unpaid_fines,          icon: '💰', cls: s.unpaid_fines > 0 ? 'red' : '' },
+    { label: 'Overdue Books',        value: s.overdue_loans,         icon: '⚠️', cls: s.overdue_loans > 0 ? 'rust' : 'green' },
+  ].map((c, i) => `
+    <div class="stat-card ${c.cls}" style="animation-delay:${i*0.06}s">
+      <div class="stat-label">${c.label}</div>
+      <div class="stat-value">${c.value ?? 0}</div>
+      <div class="stat-icon">${c.icon}</div>
+    </div>
+  `).join('');
+}
+
+async function loadActiveLoans() {
+  try {
+    const data = await api.myLoans();
+    const active = (data.results ?? data).filter(l => l.status === 'borrowed' || l.status === 'late');
+    const el = document.getElementById('activeLoansList');
+    if (!active.length) {
+      el.innerHTML = `<div class="empty-state"><div class="empty-ico">📭</div><p>No active loans</p></div>`;
+      return;
+    }
+    el.innerHTML = `<div class="loan-timeline">` + active.map(l => {
+      const books = (l.details || []).map(d => escHtml(d.book_title || '?')).join(', ');
+      const overdue = l.is_overdue;
+      const daysLeft = Math.ceil((new Date(l.due_date) - new Date()) / 86400000);
+      return `
+        <div class="timeline-item ${overdue ? 'overdue' : ''}">
+          <div class="timeline-title">${books}</div>
+          <div class="timeline-meta">
+            Due: ${formatDate(l.due_date)} ·
+            ${overdue
+              ? `<strong style="color:#ef4444">${Math.abs(daysLeft)} days overdue</strong>`
+              : `<span style="color:var(--sage)">${daysLeft} days left</span>`}
+            · ${statusBadge(l.status)}
+          </div>
+        </div>
+      `;
+    }).join('') + `</div>`;
+  } catch(e) { document.getElementById('activeLoansList').innerHTML = '<p style="color:var(--muted);padding:12px">Could not load loans</p>'; }
+}
+
+async function loadActiveReservations() {
+  try {
+    const data = await api.myReservations();
+    const pending = (data.results ?? data).filter(r => r.status === 'pending');
+    const el = document.getElementById('activeResList');
+    if (!pending.length) {
+      el.innerHTML = `<div class="empty-state"><div class="empty-ico">📭</div><p>No pending reservations</p></div>`;
+      return;
+    }
+    el.innerHTML = pending.map(r => `
+      <div style="padding:10px 0; border-bottom:1px solid var(--border);">
+        <div style="font-weight:500;font-size:0.9rem">${escHtml(r.book_title)}</div>
+        <div style="font-size:0.78rem;color:var(--muted);margin-top:3px">
+          Priority #${r.priority} · Expires ${formatDate(r.expiry_date)} · ${statusBadge(r.status)}
+        </div>
+      </div>
+    `).join('');
+  } catch(e) { document.getElementById('activeResList').innerHTML = '<p style="color:var(--muted);padding:12px">Could not load reservations</p>'; }
+}
+
+// ── Browse Books ─────────────────────────────────────────────
+async function doBrowse() {
+  const search = document.getElementById('browseSearch')?.value || '';
+  const cat    = document.getElementById('browseCat')?.value    || '';
+  let q = '?';
+  if (search) q += `search=${encodeURIComponent(search)}&`;
+  if (cat)    q += `category=${cat}&`;
+
+  const grid = document.getElementById('browseGrid');
+  grid.innerHTML = `<div class="loading" style="grid-column:1/-1"><div class="spinner"></div> Searching…</div>`;
+
+  try {
+    const data = await api.books(q);
+    const books = data.results ?? data;
+    if (!books.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-ico">🔍</div><p>No books found for your search</p></div>`;
+      return;
+    }
+    grid.innerHTML = books.map((b, i) => `
+      <div class="book-card" style="animation-delay:${i*0.04}s" onclick="showBookDetail(${b.book_id})">
+        <div class="book-card-cover">
+          ${b.book_cover
+            ? `<img src="${escHtml(b.book_cover)}" alt="cover" onerror="this.parentElement.innerHTML='📖'">`
+            : '📖'}
+          <span class="avail-badge ${b.available_copies > 0 ? 'badge badge-available' : 'badge badge-borrowed'}">
+            ${b.available_copies > 0 ? `${b.available_copies} avail` : 'Unavailable'}
+          </span>
+        </div>
+        <div class="book-card-info">
+          <div class="book-card-title">${escHtml(b.title)}</div>
+          <div class="book-card-meta">${(b.author_names||[]).map(a=>escHtml(a.name||a)).join(', ') || '—'}</div>
+          <div class="book-card-meta" style="margin-top:3px">${escHtml(b.category_name)} · ${b.publish_year ?? '—'}</div>
+        </div>
+      </div>
+    `).join('');
+  } catch(e) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-ico">⚠️</div><p>Failed to load books</p></div>`;
+  }
+}
+
+async function showBookDetail(id) {
+  try {
+    const b = await api.book(id);
+    document.getElementById('detailTitle').textContent = b.title;
+    document.getElementById('bookDetailBody').innerHTML = `
+      <div style="display:flex;gap:18px;margin-bottom:16px">
+        <div style="width:80px;height:100px;background:linear-gradient(135deg,var(--ink-soft),#2a2620);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0">
+          ${b.book_cover ? `<img src="${escHtml(b.book_cover)}" style="width:100%;height:100%;object-fit:cover;border-radius:6px" onerror="this.parentElement.innerHTML='📖'">` : '📖'}
+        </div>
+        <div>
+          <h4 style="font-family:'Playfair Display',serif;font-size:1.1rem;margin-bottom:6px">${escHtml(b.title)}</h4>
+          <div style="font-size:0.82rem;color:var(--muted);line-height:1.8">
+            <div>📚 <strong>Authors:</strong> ${(b.author_names||[]).map(a=>escHtml(a.name||a)).join(', ') || '—'}</div>
+            <div>🗂️ <strong>Category:</strong> ${escHtml(b.category_name)}</div>
+            <div>🏢 <strong>Publisher:</strong> ${escHtml(b.publisher_name)}</div>
+            <div>📅 <strong>Year:</strong> ${b.publish_year ?? '—'}</div>
+            <div>🏷️ <strong>ISBN:</strong> ${escHtml(b.isbn ?? '—')}</div>
+            <div>📍 <strong>Shelf:</strong> ${escHtml(b.shelf_location ?? '—')}</div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;padding:14px;background:#faf7f2;border-radius:8px">
+        <div style="text-align:center;flex:1">
+          <div style="font-size:1.6rem;font-family:'Playfair Display',serif">${b.available_copies}</div>
+          <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em">Available</div>
+        </div>
+        <div style="width:1px;background:var(--border)"></div>
+        <div style="text-align:center;flex:1">
+          <div style="font-size:1.6rem;font-family:'Playfair Display',serif">${b.total_copies}</div>
+          <div style="font-size:0.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em">Total Copies</div>
+        </div>
+      </div>
+    `;
+    const btn = document.getElementById('reserveFromDetailBtn');
+    if (b.available_copies === 0) {
+      btn.textContent = 'Reserve (Unavailable)';
+      btn.onclick = () => { closeModal('bookDetailModal'); openReserveModalWithBook(b.book_id, b.title); };
+    } else {
+      btn.textContent = 'Reserve This Book';
+      btn.onclick = () => { closeModal('bookDetailModal'); openReserveModalWithBook(b.book_id, b.title); };
+    }
+    openModal('bookDetailModal');
+  } catch(e) { toast('Could not load book details', 'error'); }
+}
+
+// ── My Loans ─────────────────────────────────────────────────
+async function loadMyLoans() {
+  const status = document.getElementById('myLoanFilter')?.value || '';
+  const q = status ? `?status=${status}` : '';
+  try {
+    const data = await api.loans(q);
+    const rows = data.results ?? data;
+    document.getElementById('myLoansBody').innerHTML = rows.length ? rows.map(l => {
+      const books = (l.details || []).map(d => escHtml(d.book_title || '?')).join(', ');
+      const overdue = l.is_overdue;
+      return `
+        <tr class="${overdue ? 'overdue-row' : ''}">
+          <td>${l.loan_id}</td>
+          <td><strong>${books || '—'}</strong></td>
+          <td>${escHtml(l.staff_name)}</td>
+          <td>${formatDate(l.loan_date)}</td>
+          <td>${formatDate(l.due_date)} ${overdue ? '⚠️' : ''}</td>
+          <td>${formatDate(l.return_date)}</td>
+          <td>${statusBadge(l.status)}</td>
+        </tr>
+      `;
+    }).join('') : `<tr><td colspan="7"><div class="empty-state"><div class="empty-ico">🔄</div><p>No loans found</p></div></td></tr>`;
+  } catch(e) { toast('Failed to load loans', 'error'); }
+}
+
+// ── My Reservations ──────────────────────────────────────────
+async function loadMyReservations() {
+  try {
+    const data = await api.myReservations();
+    const rows = data.results ?? data;
+    document.getElementById('myResBody').innerHTML = rows.length ? rows.map(r => `
+      <tr>
+        <td>${r.reservation_id}</td>
+        <td>
+          <strong>${escHtml(r.book_title)}</strong>
+          ${r.book_cover ? `<img src="${escHtml(r.book_cover)}" style="width:24px;height:32px;object-fit:cover;border-radius:2px;margin-left:8px;vertical-align:middle" onerror="this.remove()">` : ''}
+        </td>
+        <td>${r.priority}</td>
+        <td>${formatDate(r.expiry_date)}</td>
+        <td>${statusBadge(r.status)}</td>
+        <td>${formatDate(r.created_at)}</td>
+        <td>
+          ${r.status === 'pending'
+            ? `<button class="btn btn-danger btn-sm" onclick="cancelMyReservation(${r.reservation_id})">Cancel</button>`
+            : '—'}
+        </td>
+      </tr>
+    `).join('') : `<tr><td colspan="7"><div class="empty-state"><div class="empty-ico">📌</div><p>No reservations yet</p></div></td></tr>`;
+  } catch(e) { toast('Failed to load reservations', 'error'); }
+}
+
+async function cancelMyReservation(id) {
+  if (!confirm('Cancel this reservation?')) return;
+  try {
+    await api.cancelReservation(id);
+    toast('Reservation cancelled');
+    loadMyReservations();
+  } catch(e) { toast('Error cancelling reservation', 'error'); }
+}
+
+// ── My Fines ─────────────────────────────────────────────────
+async function loadMyFines() {
+  try {
+    const data = await api.myFines();
+    const rows = data.results ?? data;
+    const total = rows.filter(f => f.fine_status === 'unpaid').reduce((s, f) => s + parseFloat(f.amount), 0);
+
+    document.getElementById('myFinesBody').innerHTML = rows.length ? rows.map(f => `
+      <tr>
+        <td>${f.fine_id}</td>
+        <td>${escHtml(f.book_title)}</td>
+        <td>${formatDate(f.due_date)}</td>
+        <td><strong style="color:${f.overdue_days > 7 ? '#ef4444' : 'inherit'}">${f.overdue_days} days</strong></td>
+        <td><strong>$${f.amount}</strong></td>
+        <td>${statusBadge(f.fine_status)}</td>
+        <td>${formatDate(f.calculated_date)}</td>
+        <td>${formatDate(f.paid_date)}</td>
+      </tr>
+    `).join('') + (total > 0 ? `
+      <tr style="background:#fef2f2;font-weight:600">
+        <td colspan="5" style="text-align:right;padding-right:14px">Total Unpaid:</td>
+        <td colspan="3" style="color:#991b1b">$${total.toFixed(2)}</td>
+      </tr>
+    ` : '') : `<tr><td colspan="8"><div class="empty-state"><div class="empty-ico">✅</div><p>No fines — great job!</p></div></td></tr>`;
+  } catch(e) { toast('Failed to load fines', 'error'); }
+}
+
+// ── Reserve Book Modal ───────────────────────────────────────
+let _reserveBooks = [];
+
+async function openReserveModal() {
+  await loadReserveBooks();
+  const exp = new Date(); exp.setDate(exp.getDate() + 30);
+  document.getElementById('reserveExpiry').value = exp.toISOString().split('T')[0];
+  document.getElementById('reserveSearch').value = '';
+  openModal('reserveModal');
+}
+
+async function openReserveModalWithBook(bookId, title) {
+  await loadReserveBooks();
+  const sel = document.getElementById('reserveBookSel');
+  for (const opt of sel.options) {
+    if (+opt.value === bookId) { opt.selected = true; break; }
+  }
+  const exp = new Date(); exp.setDate(exp.getDate() + 30);
+  document.getElementById('reserveExpiry').value = exp.toISOString().split('T')[0];
+  openModal('reserveModal');
+}
+
+async function loadReserveBooks() {
+  const data = await api.books();
+  _reserveBooks = data.results ?? data;
+  renderReserveBooks(_reserveBooks);
+}
+
+function renderReserveBooks(books) {
+  document.getElementById('reserveBookSel').innerHTML = books.map(b =>
+    `<option value="${b.book_id}">${escHtml(b.title)} ${b.available_copies === 0 ? '(Unavailable)' : `(${b.available_copies} avail)`}</option>`
+  ).join('');
+}
+
+function searchReserveBooks() {
+  const q = document.getElementById('reserveSearch').value.toLowerCase();
+  renderReserveBooks(_reserveBooks.filter(b => b.title.toLowerCase().includes(q)));
+}
+
+async function saveReservation() {
+  const bookId = document.getElementById('reserveBookSel').value;
+  if (!bookId) { toast('Please select a book', 'error'); return; }
+  const expiry = document.getElementById('reserveExpiry').value;
+
+  // Get member_id from API
+  try {
+    const me = await apiFetch('/users/me/');
+    const data = {
+      member:      me.member,
+      book:        +bookId,
+      expiry_date: expiry || null,
+      priority:    1,
+    };
+    await api.createReservation(data);
+    toast('Book reserved successfully!');
+    closeModal('reserveModal');
+    loadMyReservations();
+  } catch(e) { toast('Error creating reservation', 'error'); }
+}
+
+// ── Modal helpers ─────────────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+</script>
+</body>
+</html>

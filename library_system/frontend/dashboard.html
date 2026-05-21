@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>LibraryOS — Dashboard</title>
+<link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+
+<!-- ── Sidebar ─────────────────────────────────────────────── -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand">Library<span>OS</span></div>
+    <div class="sub">Management System</div>
+  </div>
+  <nav class="sidebar-nav">
+    <div class="nav-section">Overview</div>
+    <a class="nav-item active" data-page="dashboard" onclick="showPage('dashboard')">
+      <span class="nav-ico">📊</span> Dashboard
+    </a>
+
+    <div class="nav-section">Catalogue</div>
+    <a class="nav-item" data-page="books" onclick="showPage('books')">
+      <span class="nav-ico">📚</span> Books
+    </a>
+    <a class="nav-item" data-page="copies" onclick="showPage('copies')">
+      <span class="nav-ico">📋</span> Book Copies
+    </a>
+    <a class="nav-item" data-page="categories" onclick="showPage('categories')">
+      <span class="nav-ico">🗂️</span> Categories
+    </a>
+    <a class="nav-item" data-page="authors" onclick="showPage('authors')">
+      <span class="nav-ico">✍️</span> Authors
+    </a>
+    <a class="nav-item" data-page="publishers" onclick="showPage('publishers')">
+      <span class="nav-ico">🏢</span> Publishers
+    </a>
+
+    <div class="nav-section">Circulation</div>
+    <a class="nav-item" data-page="loans" onclick="showPage('loans')">
+      <span class="nav-ico">🔄</span> Loans
+    </a>
+    <a class="nav-item" data-page="reservations" onclick="showPage('reservations')">
+      <span class="nav-ico">📌</span> Reservations
+    </a>
+    <a class="nav-item" data-page="fines" onclick="showPage('fines')">
+      <span class="nav-ico">💰</span> Fines
+    </a>
+
+    <div class="nav-section" id="adminNavSection">People</div>
+    <a class="nav-item admin-only" data-page="members" onclick="showPage('members')">
+      <span class="nav-ico">👥</span> Members
+    </a>
+    <a class="nav-item admin-only" data-page="staff" onclick="showPage('staff')">
+      <span class="nav-ico">👤</span> Staff
+    </a>
+    <a class="nav-item admin-only" data-page="users" onclick="showPage('users')">
+      <span class="nav-ico">🔐</span> Users
+    </a>
+  </nav>
+  <div class="sidebar-footer">LibraryOS v2.0 · Oracle DB</div>
+</aside>
+
+<!-- ── Main ──────────────────────────────────────────────────── -->
+<main class="main">
+  <header class="topbar">
+    <div class="topbar-title" id="pageTitle">Dashboard</div>
+    <div id="topbarUser"></div>
+  </header>
+
+  <div class="page-body">
+
+    <!-- ══ DASHBOARD ══════════════════════════════════════════ -->
+    <section id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <h2 id="dashGreeting">Dashboard</h2>
+          <p id="dashDate"></p>
+        </div>
+      </div>
+      <div class="stats-grid" id="statsGrid">
+        <div class="loading"><div class="spinner"></div> Loading stats…</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px" id="dashCards"></div>
+    </section>
+
+    <!-- ══ BOOKS ═══════════════════════════════════════════════ -->
+    <section id="page-books" style="display:none">
+      <div class="page-header">
+        <div><h2>Books</h2><p>Manage the book catalogue</p></div>
+        <button class="btn btn-primary" onclick="openBookModal()">＋ Add Book</button>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="toolbar">
+            <div class="search-wrap">
+              <input class="form-control" id="bookSearch" placeholder="Search title, ISBN, author…" oninput="debounce(loadBooks, 400)()"/>
+            </div>
+            <select class="form-control" id="bookCatFilter" onchange="loadBooks()" style="width:auto">
+              <option value="">All Categories</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Title</th><th>ISBN</th><th>Authors</th>
+              <th>Category</th><th>Publisher</th><th>Year</th>
+              <th>Shelf</th><th>Copies</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="booksBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="booksPagination"></div>
+      </div>
+    </section>
+
+    <!-- ══ BOOK COPIES ══════════════════════════════════════════ -->
+    <section id="page-copies" style="display:none">
+      <div class="page-header">
+        <div><h2>Book Copies</h2><p>Track physical copies & barcodes</p></div>
+        <button class="btn btn-primary" onclick="openCopyModal()">＋ Add Copy</button>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="toolbar">
+            <select class="form-control" id="copyStatusFilter" onchange="loadCopies()" style="width:auto">
+              <option value="">All Status</option>
+              <option>available</option><option>borrowed</option>
+              <option>lost</option><option>damaged</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Barcode</th><th>Book Title</th><th>Status</th><th>Updated</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="copiesBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="copiesPagination"></div>
+      </div>
+    </section>
+
+    <!-- ══ CATEGORIES ════════════════════════════════════════════ -->
+    <section id="page-categories" style="display:none">
+      <div class="page-header">
+        <div><h2>Categories</h2></div>
+        <button class="btn btn-primary" onclick="openCatModal()">＋ Add Category</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Category Name</th><th>ID</th></tr></thead>
+            <tbody id="categoriesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ AUTHORS ═══════════════════════════════════════════════ -->
+    <section id="page-authors" style="display:none">
+      <div class="page-header">
+        <div><h2>Authors</h2></div>
+        <button class="btn btn-primary" onclick="openAuthorModal()">＋ Add Author</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Name</th><th>Country</th></tr></thead>
+            <tbody id="authorsBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ PUBLISHERS ════════════════════════════════════════════ -->
+    <section id="page-publishers" style="display:none">
+      <div class="page-header">
+        <div><h2>Publishers</h2></div>
+        <button class="btn btn-primary" onclick="openPubModal()">＋ Add Publisher</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Publisher Name</th><th>Address</th></tr></thead>
+            <tbody id="publishersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ LOANS ════════════════════════════════════════════════ -->
+    <section id="page-loans" style="display:none">
+      <div class="page-header">
+        <div><h2>Loans</h2><p>Issue and manage book loans</p></div>
+        <button class="btn btn-primary" onclick="openLoanModal()">＋ Issue Loan</button>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="toolbar">
+            <div class="search-wrap">
+              <input class="form-control" id="loanSearch" placeholder="Search member…" oninput="debounce(loadLoans,400)()"/>
+            </div>
+            <select class="form-control" id="loanStatusFilter" onchange="loadLoans()" style="width:auto">
+              <option value="">All Status</option>
+              <option>borrowed</option><option>returned</option>
+              <option>late</option><option>lost</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Member</th><th>Books</th><th>Loan Date</th>
+              <th>Due Date</th><th>Return Date</th><th>Status</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="loansBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="loansPagination"></div>
+      </div>
+    </section>
+
+    <!-- ══ RESERVATIONS ══════════════════════════════════════════ -->
+    <section id="page-reservations" style="display:none">
+      <div class="page-header">
+        <div><h2>Reservations</h2><p>Manage book reservations</p></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="toolbar">
+            <select class="form-control" id="resStatusFilter" onchange="loadReservations()" style="width:auto">
+              <option value="">All Status</option>
+              <option>pending</option><option>fulfilled</option><option>cancelled</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Member</th><th>Book</th><th>Priority</th>
+              <th>Expiry</th><th>Status</th><th>Created</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="reservationsBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="reservationsPagination"></div>
+      </div>
+    </section>
+
+    <!-- ══ FINES ════════════════════════════════════════════════ -->
+    <section id="page-fines" style="display:none">
+      <div class="page-header">
+        <div><h2>Fines</h2><p>Track and collect overdue fines</p></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="toolbar">
+            <select class="form-control" id="fineStatusFilter" onchange="loadFines()" style="width:auto">
+              <option value="">All Status</option>
+              <option>unpaid</option><option>paid</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Member</th><th>Book</th><th>Due Date</th>
+              <th>Overdue Days</th><th>Amount</th><th>Status</th><th>Paid Date</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="finesBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="finesPagination"></div>
+      </div>
+    </section>
+
+    <!-- ══ MEMBERS ═══════════════════════════════════════════════ -->
+    <section id="page-members" style="display:none">
+      <div class="page-header">
+        <div><h2>Members</h2><p>Manage library members</p></div>
+        <button class="btn btn-primary" onclick="openMemberModal()">＋ Add Member</button>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="toolbar">
+            <div class="search-wrap">
+              <input class="form-control" id="memberSearch" placeholder="Search name, email…" oninput="debounce(loadMembers,400)()"/>
+            </div>
+            <select class="form-control" id="memberStatusFilter" onchange="loadMembers()" style="width:auto">
+              <option value="">All Status</option><option>active</option><option>inactive</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Name</th><th>Email</th><th>Phone</th>
+              <th>Type</th><th>Max Books</th><th>Status</th><th>Joined</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="membersBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="membersPagination"></div>
+      </div>
+    </section>
+
+    <!-- ══ STAFF ════════════════════════════════════════════════ -->
+    <section id="page-staff" style="display:none">
+      <div class="page-header">
+        <div><h2>Staff</h2></div>
+        <button class="btn btn-primary admin-only" onclick="openStaffModal()">＋ Add Staff</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Name</th><th>Job Title</th><th>Email</th><th>Phone</th></tr></thead>
+            <tbody id="staffBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ USERS ════════════════════════════════════════════════ -->
+    <section id="page-users" style="display:none">
+      <div class="page-header">
+        <div><h2>User Accounts</h2><p>System authentication accounts</p></div>
+        <button class="btn btn-primary" onclick="openUserModal()">＋ Add User</button>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Created</th>
+            </tr></thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /page-body -->
+</main>
+
+<!-- ═══════════════════ MODALS ═══════════════════════════════ -->
+
+<!-- Book Modal -->
+<div class="modal-overlay" id="bookModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="bookModalTitle">Add Book</h3>
+      <button class="modal-close" onclick="closeModal('bookModal')">✕</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Title *</label><input class="form-control" id="bTitle" placeholder="Book title"/></div>
+      <div class="form-group"><label>ISBN</label><input class="form-control" id="bIsbn" placeholder="978…"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Category *</label>
+        <select class="form-control" id="bCategory"></select>
+      </div>
+      <div class="form-group"><label>Publisher *</label>
+        <select class="form-control" id="bPublisher"></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Publish Year</label><input class="form-control" id="bYear" type="number" placeholder="2024"/></div>
+      <div class="form-group"><label>Shelf Location</label><input class="form-control" id="bShelf" placeholder="A-01"/></div>
+    </div>
+    <div class="form-group"><label>Book Cover URL</label><input class="form-control" id="bCover" placeholder="/media/books/cover.jpg"/></div>
+    <div class="form-group"><label>Authors</label>
+      <select class="form-control" id="bAuthors" multiple style="height:90px"></select>
+      <small style="color:var(--muted)">Hold Ctrl/Cmd to select multiple</small>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('bookModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveBook()">Save Book</button>
+    </div>
+  </div>
+</div>
+
+<!-- Copy Modal -->
+<div class="modal-overlay" id="copyModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Add Book Copy</h3>
+      <button class="modal-close" onclick="closeModal('copyModal')">✕</button>
+    </div>
+    <div class="form-group"><label>Book *</label><select class="form-control" id="copyBook"></select></div>
+    <div class="form-row">
+      <div class="form-group"><label>Barcode *</label><input class="form-control" id="copyBarcode" placeholder="BC001"/></div>
+      <div class="form-group"><label>Status</label>
+        <select class="form-control" id="copyStatus">
+          <option>available</option><option>borrowed</option><option>lost</option><option>damaged</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('copyModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCopy()">Save Copy</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loan Modal -->
+<div class="modal-overlay" id="loanModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Issue New Loan</h3>
+      <button class="modal-close" onclick="closeModal('loanModal')">✕</button>
+    </div>
+    <div class="form-group"><label>Member *</label><select class="form-control" id="loanMember"></select></div>
+    <div class="form-group"><label>Staff *</label><select class="form-control" id="loanStaff"></select></div>
+    <div class="form-group"><label>Due Date *</label><input class="form-control" id="loanDueDate" type="date"/></div>
+    <div class="form-group"><label>Book Copies (Available only)</label>
+      <select class="form-control" id="loanCopies" multiple style="height:120px"></select>
+      <small style="color:var(--muted)">Hold Ctrl/Cmd to select multiple copies</small>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('loanModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveLoan()">Issue Loan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Member Modal -->
+<div class="modal-overlay" id="memberModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="memberModalTitle">Add Member</h3>
+      <button class="modal-close" onclick="closeModal('memberModal')">✕</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Full Name *</label><input class="form-control" id="mName" placeholder="Full name"/></div>
+      <div class="form-group"><label>Email *</label><input class="form-control" id="mEmail" type="email" placeholder="email@example.com"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Phone</label><input class="form-control" id="mPhone" placeholder="012 345 678"/></div>
+      <div class="form-group"><label>Membership Type *</label><select class="form-control" id="mType"></select></div>
+    </div>
+    <div class="form-group"><label>Address</label><input class="form-control" id="mAddress" placeholder="City, Province"/></div>
+    <div class="form-group"><label>Status</label>
+      <select class="form-control" id="mStatus"><option>active</option><option>inactive</option></select>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('memberModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveMember()">Save Member</button>
+    </div>
+  </div>
+</div>
+
+<!-- Category / Author / Publisher quick modals -->
+<div class="modal-overlay" id="catModal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header"><h3>Add Category</h3><button class="modal-close" onclick="closeModal('catModal')">✕</button></div>
+    <div class="form-group"><label>Category Name *</label><input class="form-control" id="catName" placeholder="e.g. Science Fiction"/></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('catModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveCategory()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="authorModal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header"><h3>Add Author</h3><button class="modal-close" onclick="closeModal('authorModal')">✕</button></div>
+    <div class="form-group"><label>Author Name *</label><input class="form-control" id="authorName" placeholder="Full name"/></div>
+    <div class="form-group"><label>Country</label><input class="form-control" id="authorCountry" placeholder="Cambodia"/></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('authorModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveAuthor()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="pubModal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header"><h3>Add Publisher</h3><button class="modal-close" onclick="closeModal('pubModal')">✕</button></div>
+    <div class="form-group"><label>Publisher Name *</label><input class="form-control" id="pubName" placeholder="Publisher name"/></div>
+    <div class="form-group"><label>Address</label><input class="form-control" id="pubAddress" placeholder="City, Country"/></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('pubModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="savePublisher()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Staff Modal -->
+<div class="modal-overlay" id="staffModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header"><h3>Add Staff</h3><button class="modal-close" onclick="closeModal('staffModal')">✕</button></div>
+    <div class="form-group"><label>Full Name *</label><input class="form-control" id="sfName"/></div>
+    <div class="form-row">
+      <div class="form-group"><label>Job Title *</label><input class="form-control" id="sfTitle" placeholder="Librarian"/></div>
+      <div class="form-group"><label>Email</label><input class="form-control" id="sfEmail" type="email"/></div>
+    </div>
+    <div class="form-group"><label>Phone</label><input class="form-control" id="sfPhone"/></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('staffModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveStaff()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- User Modal -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-header"><h3>Add User Account</h3><button class="modal-close" onclick="closeModal('userModal')">✕</button></div>
+    <div class="form-row">
+      <div class="form-group"><label>Username *</label><input class="form-control" id="uUsername"/></div>
+      <div class="form-group"><label>Email *</label><input class="form-control" id="uEmail" type="email"/></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Password *</label><input class="form-control" id="uPassword" type="password"/></div>
+      <div class="form-group"><label>Role *</label>
+        <select class="form-control" id="uRole"></select>
+      </div>
+    </div>
+    <div class="form-group"><label>Member (if role=member)</label><select class="form-control" id="uMember"><option value="">— None —</option></select></div>
+    <div class="form-group"><label>Staff (if role=staff/admin)</label><select class="form-control" id="uStaff"><option value="">— None —</option></select></div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal('userModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveUser()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════════════
+// DASHBOARD — Main Controller
+// ═══════════════════════════════════════════════════════════════
+
+let currentUser, currentRole;
+let editBookId = null, editMemberId = null;
+let debounceTimers = {};
+
+function debounce(fn, ms) {
+  return function(...args) {
+    clearTimeout(debounceTimers[fn]);
+    debounceTimers[fn] = setTimeout(() => fn.apply(this, args), ms);
+  };
+}
+
+// ── Init ─────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  currentUser = requireAuth(['admin', 'staff']);
+  if (!currentUser) return;
+  currentRole = currentUser.role;
+
+  renderTopbar();
+  applyRoleVisibility();
+
+  const today = new Date();
+  document.getElementById('dashDate').textContent =
+    today.toLocaleDateString('en-GB', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+  document.getElementById('dashGreeting').textContent =
+    `Welcome back, ${currentUser.username}`;
+
+  showPage('dashboard');
+});
+
+function applyRoleVisibility() {
+  if (currentRole !== 'admin') {
+    document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+    document.getElementById('adminNavSection').style.display = 'none';
+  }
+}
+
+// ── Page routing ─────────────────────────────────────────────
+const pageLoaders = {
+  dashboard:    loadDashboard,
+  books:        loadBooks,
+  copies:       loadCopies,
+  categories:   loadCategories,
+  authors:      loadAuthors,
+  publishers:   loadPublishers,
+  loans:        loadLoans,
+  reservations: loadReservations,
+  fines:        loadFines,
+  members:      loadMembers,
+  staff:        loadStaff,
+  users:        loadUsers,
+};
+const pageTitles = {
+  dashboard:'Dashboard', books:'Books', copies:'Book Copies',
+  categories:'Categories', authors:'Authors', publishers:'Publishers',
+  loans:'Loans', reservations:'Reservations', fines:'Fines',
+  members:'Members', staff:'Staff', users:'User Accounts',
+};
+
+function showPage(page) {
+  document.querySelectorAll('.main .page-body > section').forEach(s => s.style.display = 'none');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const target = document.getElementById('page-' + page);
+  if (target) target.style.display = 'block';
+  document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
+  document.getElementById('pageTitle').textContent = pageTitles[page] || page;
+  if (pageLoaders[page]) pageLoaders[page]();
+}
+
+// ── Dashboard stats ──────────────────────────────────────────
+async function loadDashboard() {
+  try {
+    const stats = await api.stats();
+    renderStats(stats);
+  } catch(e) { console.error(e); }
+}
+
+function renderStats(s) {
+  const grid = document.getElementById('statsGrid');
+  const cards = [];
+
+  if (s.role === 'admin') {
+    cards.push(
+      { label:'Total Books',    value: s.total_books,    icon:'📚', cls:'' },
+      { label:'Total Members',  value: s.total_members,  icon:'👥', cls:'navy' },
+      { label:'Active Loans',   value: s.active_loans,   icon:'🔄', cls:'green' },
+      { label:'Overdue Loans',  value: s.overdue_loans,  icon:'⚠️', cls:'red' },
+      { label:'Pending Reservations', value: s.pending_reservations, icon:'📌', cls:'' },
+      { label:'Unpaid Fines',   value: s.unpaid_fines,   icon:'💰', cls:'rust' },
+      { label:'Revenue (Paid)', value: '$'+s.revenue,    icon:'💵', cls:'green' },
+      { label:'Available Copies', value: s.available_copies, icon:'✅', cls:'' },
+    );
+  } else {
+    cards.push(
+      { label:'Today\'s Loans',      value: s.today_loans,          icon:'📤', cls:'navy' },
+      { label:'Today\'s Returns',    value: s.today_returns,        icon:'📥', cls:'green' },
+      { label:'Pending Reservations',value: s.pending_reservations, icon:'📌', cls:'' },
+      { label:'Overdue Loans',       value: s.overdue_loans,        icon:'⚠️', cls:'red' },
+      { label:'Unpaid Fines',        value: s.unpaid_fines,         icon:'💰', cls:'rust' },
+      { label:'Available Copies',    value: s.available_copies,     icon:'✅', cls:'' },
+    );
+  }
+
+  grid.innerHTML = cards.map((c, i) => `
+    <div class="stat-card ${c.cls}" style="animation-delay:${i*0.05}s">
+      <div class="stat-label">${c.label}</div>
+      <div class="stat-value">${c.value ?? 0}</div>
+      <div class="stat-icon">${c.icon}</div>
+    </div>
+  `).join('');
+}
+
+// ── Books ────────────────────────────────────────────────────
+async function loadBooks() {
+  const search = document.getElementById('bookSearch')?.value || '';
+  const cat    = document.getElementById('bookCatFilter')?.value || '';
+  let q = '?';
+  if (search) q += `search=${encodeURIComponent(search)}&`;
+  if (cat)    q += `category=${cat}&`;
+  try {
+    const data = await api.books(q);
+    const rows = (data.results ?? data);
+    document.getElementById('booksBody').innerHTML = rows.length ? rows.map(b => `
+      <tr>
+        <td>${b.book_id}</td>
+        <td><strong>${escHtml(b.title)}</strong></td>
+        <td><small>${escHtml(b.isbn ?? '—')}</small></td>
+        <td>${(b.author_names||[]).map(a => escHtml(a.name||a)).join(', ') || '—'}</td>
+        <td>${escHtml(b.category_name)}</td>
+        <td>${escHtml(b.publisher_name)}</td>
+        <td>${b.publish_year ?? '—'}</td>
+        <td>${escHtml(b.shelf_location ?? '—')}</td>
+        <td>
+          <span class="badge badge-available">${b.available_copies} avail</span>
+          <span class="badge badge-borrowed">${b.total_copies} total</span>
+        </td>
+        <td>
+          <button class="btn btn-outline btn-sm" onclick="editBook(${b.book_id})">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteBook(${b.book_id})">Delete</button>
+        </td>
+      </tr>
+    `).join('') : `<tr><td colspan="10"><div class="empty-state"><div class="empty-ico">📚</div><p>No books found</p></div></td></tr>`;
+  } catch(e) { toast('Failed to load books', 'error'); }
+}
+
+async function openBookModal(id = null) {
+  editBookId = id;
+  document.getElementById('bookModalTitle').textContent = id ? 'Edit Book' : 'Add Book';
+  const [cats, pubs, authors] = await Promise.all([api.categories(), api.publishers(), api.authors()]);
+  const catSel  = document.getElementById('bCategory');
+  const pubSel  = document.getElementById('bPublisher');
+  const authSel = document.getElementById('bAuthors');
+  catSel.innerHTML  = (cats.results??cats).map(c => `<option value="${c.category_id}">${escHtml(c.category_name)}</option>`).join('');
+  pubSel.innerHTML  = (pubs.results??pubs).map(p => `<option value="${p.publisher_id}">${escHtml(p.publisher_name)}</option>`).join('');
+  authSel.innerHTML = (authors.results??authors).map(a => `<option value="${a.author_id}">${escHtml(a.author_name)}</option>`).join('');
+  // Populate category filter too
+  document.getElementById('bookCatFilter').innerHTML =
+    '<option value="">All Categories</option>' +
+    (cats.results??cats).map(c => `<option value="${c.category_id}">${escHtml(c.category_name)}</option>`).join('');
+  if (id) {
+    const b = await api.book(id);
+    document.getElementById('bTitle').value    = b.title;
+    document.getElementById('bIsbn').value     = b.isbn ?? '';
+    document.getElementById('bYear').value     = b.publish_year ?? '';
+    document.getElementById('bShelf').value    = b.shelf_location ?? '';
+    document.getElementById('bCover').value    = b.book_cover ?? '';
+    catSel.value  = b.category;
+    pubSel.value  = b.publisher;
+    (b.author_names||[]).forEach(a => {
+      const opt = authSel.querySelector(`option[value="${a.id||a}"]`);
+      if (opt) opt.selected = true;
+    });
+  } else {
+    ['bTitle','bIsbn','bYear','bShelf','bCover'].forEach(id => document.getElementById(id).value = '');
+  }
+  openModal('bookModal');
+}
+
+async function editBook(id) { await openBookModal(id); }
+
+async function saveBook() {
+  const authorIds = [...document.getElementById('bAuthors').selectedOptions].map(o => +o.value);
+  const data = {
+    title:         document.getElementById('bTitle').value,
+    isbn:          document.getElementById('bIsbn').value || null,
+    publish_year:  document.getElementById('bYear').value || null,
+    category:      +document.getElementById('bCategory').value,
+    publisher:     +document.getElementById('bPublisher').value,
+    shelf_location: document.getElementById('bShelf').value || null,
+    book_cover:    document.getElementById('bCover').value || null,
+    author_ids:    authorIds,
+  };
+  try {
+    if (editBookId) await api.updateBook(editBookId, data);
+    else            await api.createBook(data);
+    toast(editBookId ? 'Book updated!' : 'Book added!');
+    closeModal('bookModal');
+    loadBooks();
+  } catch(e) { toast('Error saving book', 'error'); }
+}
+
+async function deleteBook(id) {
+  if (!confirm('Delete this book?')) return;
+  try { await api.deleteBook(id); toast('Book deleted'); loadBooks(); }
+  catch(e) { toast('Cannot delete (copies may exist)', 'error'); }
+}
+
+// ── Copies ───────────────────────────────────────────────────
+async function loadCopies() {
+  const status = document.getElementById('copyStatusFilter')?.value || '';
+  const q = status ? `?status=${status}` : '';
+  try {
+    const data = await api.copies(q);
+    const rows = data.results ?? data;
+    document.getElementById('copiesBody').innerHTML = rows.length ? rows.map(c => `
+      <tr>
+        <td>${c.copy_id}</td>
+        <td><code>${escHtml(c.barcode)}</code></td>
+        <td>${escHtml(c.book_title)}</td>
+        <td>${statusBadge(c.status)}</td>
+        <td>${formatDate(c.updated_at)}</td>
+        <td><button class="btn btn-outline btn-sm" disabled>Edit</button></td>
+      </tr>
+    `).join('') : `<tr><td colspan="6"><div class="empty-state"><div class="empty-ico">📋</div><p>No copies found</p></div></td></tr>`;
+  } catch(e) { toast('Failed to load copies', 'error'); }
+}
+
+async function openCopyModal() {
+  const books = await api.books();
+  document.getElementById('copyBook').innerHTML =
+    (books.results??books).map(b => `<option value="${b.book_id}">${escHtml(b.title)}</option>`).join('');
+  document.getElementById('copyBarcode').value = '';
+  openModal('copyModal');
+}
+
+async function saveCopy() {
+  const data = {
+    book:    +document.getElementById('copyBook').value,
+    barcode: document.getElementById('copyBarcode').value,
+    status:  document.getElementById('copyStatus').value,
+  };
+  try {
+    await api.createCopy(data);
+    toast('Copy added!');
+    closeModal('copyModal');
+    loadCopies();
+  } catch(e) { toast('Error saving copy', 'error'); }
+}
+
+// ── Categories ───────────────────────────────────────────────
+async function loadCategories() {
+  const data = await api.categories();
+  document.getElementById('categoriesBody').innerHTML =
+    (data.results??data).map((c, i) => `
+      <tr><td>${i+1}</td><td>${escHtml(c.category_name)}</td><td><small class="badge badge-default">#${c.category_id}</small></td></tr>
+    `).join('');
+}
+function openCatModal() { document.getElementById('catName').value=''; openModal('catModal'); }
+async function saveCategory() {
+  try {
+    await api.createCategory({ category_name: document.getElementById('catName').value });
+    toast('Category added!'); closeModal('catModal'); loadCategories();
+  } catch(e) { toast('Error', 'error'); }
+}
+
+// ── Authors ──────────────────────────────────────────────────
+async function loadAuthors() {
+  const data = await api.authors();
+  document.getElementById('authorsBody').innerHTML =
+    (data.results??data).map((a, i) => `
+      <tr><td>${i+1}</td><td>${escHtml(a.author_name)}</td><td>${escHtml(a.country??'—')}</td></tr>
+    `).join('');
+}
+function openAuthorModal() { document.getElementById('authorName').value=''; document.getElementById('authorCountry').value=''; openModal('authorModal'); }
+async function saveAuthor() {
+  try {
+    await api.createAuthor({ author_name: document.getElementById('authorName').value, country: document.getElementById('authorCountry').value });
+    toast('Author added!'); closeModal('authorModal'); loadAuthors();
+  } catch(e) { toast('Error', 'error'); }
+}
+
+// ── Publishers ───────────────────────────────────────────────
+async function loadPublishers() {
+  const data = await api.publishers();
+  document.getElementById('publishersBody').innerHTML =
+    (data.results??data).map((p, i) => `
+      <tr><td>${i+1}</td><td>${escHtml(p.publisher_name)}</td><td>${escHtml(p.address??'—')}</td></tr>
+    `).join('');
+}
+function openPubModal() { document.getElementById('pubName').value=''; document.getElementById('pubAddress').value=''; openModal('pubModal'); }
+async function savePublisher() {
+  try {
+    await api.createPublisher({ publisher_name: document.getElementById('pubName').value, address: document.getElementById('pubAddress').value });
+    toast('Publisher added!'); closeModal('pubModal'); loadPublishers();
+  } catch(e) { toast('Error', 'error'); }
+}
+
+// ── Loans ────────────────────────────────────────────────────
+async function loadLoans() {
+  const search = document.getElementById('loanSearch')?.value || '';
+  const status = document.getElementById('loanStatusFilter')?.value || '';
+  let q = '?';
+  if (search) q += `search=${encodeURIComponent(search)}&`;
+  if (status) q += `status=${status}&`;
+  try {
+    const data = await api.loans(q);
+    const rows = data.results ?? data;
+    document.getElementById('loansBody').innerHTML = rows.length ? rows.map(l => {
+      const overdue = l.is_overdue;
+      const books = (l.details||[]).map(d => escHtml(d.book_title||'?')).join(', ');
+      return `
+        <tr class="${overdue ? 'overdue-row' : ''}">
+          <td>${l.loan_id}</td>
+          <td><strong>${escHtml(l.member_name)}</strong></td>
+          <td><small>${books || '—'}</small></td>
+          <td>${formatDate(l.loan_date)}</td>
+          <td>${formatDate(l.due_date)} ${overdue ? '⚠️' : ''}</td>
+          <td>${formatDate(l.return_date)}</td>
+          <td>${statusBadge(l.status)}</td>
+          <td>
+            ${l.status === 'borrowed' || l.status === 'late' ? `<button class="btn btn-success btn-sm" onclick="returnLoan(${l.loan_id})">Return</button>` : ''}
+            ${l.is_overdue ? `<button class="btn btn-outline btn-sm" onclick="markLate(${l.loan_id})">Mark Late</button>` : ''}
+          </td>
+        </tr>
+      `;
+    }).join('') : `<tr><td colspan="8"><div class="empty-state"><div class="empty-ico">🔄</div><p>No loans found</p></div></td></tr>`;
+  } catch(e) { toast('Failed to load loans', 'error'); }
+}
+
+async function openLoanModal() {
+  const [members, staffList, copies] = await Promise.all([api.members(), api.staff(), api.copies('?status=available')]);
+  document.getElementById('loanMember').innerHTML = (members.results??members).map(m => `<option value="${m.member_id}">${escHtml(m.full_name)}</option>`).join('');
+  document.getElementById('loanStaff').innerHTML  = (staffList.results??staffList).map(s => `<option value="${s.staff_id}">${escHtml(s.full_name)}</option>`).join('');
+  document.getElementById('loanCopies').innerHTML = (copies.results??copies).map(c => `<option value="${c.copy_id}">[${escHtml(c.barcode)}] ${escHtml(c.book_title)}</option>`).join('');
+  // Default due date: today + 14 days
+  const due = new Date(); due.setDate(due.getDate() + 14);
+  document.getElementById('loanDueDate').value = due.toISOString().split('T')[0];
+  openModal('loanModal');
+}
+
+async function saveLoan() {
+  const copyIds = [...document.getElementById('loanCopies').selectedOptions].map(o => +o.value);
+  if (!copyIds.length) { toast('Select at least one copy', 'error'); return; }
+  const data = {
+    member:   +document.getElementById('loanMember').value,
+    staff:    +document.getElementById('loanStaff').value,
+    due_date: document.getElementById('loanDueDate').value,
+    copy_ids: copyIds,
+  };
+  try {
+    await api.createLoan(data);
+    toast('Loan issued!');
+    closeModal('loanModal');
+    loadLoans();
+  } catch(e) { toast('Error issuing loan', 'error'); }
+}
+
+async function returnLoan(id) {
+  if (!confirm('Process return for this loan?')) return;
+  try { await api.returnLoan(id); toast('Book returned!'); loadLoans(); }
+  catch(e) { toast('Error processing return', 'error'); }
+}
+
+async function markLate(id) {
+  try { await api.markLate(id); toast('Marked as late'); loadLoans(); }
+  catch(e) { toast('Error', 'error'); }
+}
+
+// ── Reservations ─────────────────────────────────────────────
+async function loadReservations() {
+  const status = document.getElementById('resStatusFilter')?.value || '';
+  const q = status ? `?status=${status}` : '';
+  try {
+    const data = await api.reservations(q);
+    const rows = data.results ?? data;
+    document.getElementById('reservationsBody').innerHTML = rows.length ? rows.map(r => `
+      <tr>
+        <td>${r.reservation_id}</td>
+        <td>${escHtml(r.member_name)}</td>
+        <td>${escHtml(r.book_title)}</td>
+        <td>${r.priority}</td>
+        <td>${formatDate(r.expiry_date)}</td>
+        <td>${statusBadge(r.status)}</td>
+        <td>${formatDate(r.created_at)}</td>
+        <td>
+          ${r.status==='pending' ? `<button class="btn btn-success btn-sm" onclick="fulfillRes(${r.reservation_id})">Fulfill</button>` : ''}
+          ${r.status==='pending' ? `<button class="btn btn-danger btn-sm" onclick="cancelRes(${r.reservation_id})">Cancel</button>` : ''}
+        </td>
+      </tr>
+    `).join('') : `<tr><td colspan="8"><div class="empty-state"><div class="empty-ico">📌</div><p>No reservations</p></div></td></tr>`;
+  } catch(e) { toast('Failed to load reservations', 'error'); }
+}
+
+async function fulfillRes(id) {
+  try { await api.fulfillReservation(id); toast('Reservation fulfilled!'); loadReservations(); }
+  catch(e) { toast('Error', 'error'); }
+}
+async function cancelRes(id) {
+  if (!confirm('Cancel this reservation?')) return;
+  try { await api.cancelReservation(id); toast('Reservation cancelled'); loadReservations(); }
+  catch(e) { toast('Error', 'error'); }
+}
+
+// ── Fines ────────────────────────────────────────────────────
+async function loadFines() {
+  const status = document.getElementById('fineStatusFilter')?.value || '';
+  const q = status ? `?fine_status=${status}` : '';
+  try {
+    const data = await api.fines(q);
+    const rows = data.results ?? data;
+    document.getElementById('finesBody').innerHTML = rows.length ? rows.map(f => `
+      <tr>
+        <td>${f.fine_id}</td>
+        <td>${escHtml(f.member_name)}</td>
+        <td>${escHtml(f.book_title)}</td>
+        <td>${formatDate(f.due_date)}</td>
+        <td><strong>${f.overdue_days}</strong> days</td>
+        <td><strong>$${f.amount}</strong></td>
+        <td>${statusBadge(f.fine_status)}</td>
+        <td>${formatDate(f.paid_date)}</td>
+        <td>
+          ${f.fine_status==='unpaid' ? `<button class="btn btn-gold btn-sm" onclick="payFine(${f.fine_id})">Mark Paid</button>` : ''}
+        </td>
+      </tr>
+    `).join('') : `<tr><td colspan="9"><div class="empty-state"><div class="empty-ico">💰</div><p>No fines found</p></div></td></tr>`;
+  } catch(e) { toast('Failed to load fines', 'error'); }
+}
+
+async function payFine(id) {
+  if (!confirm('Mark this fine as paid?')) return;
+  try { await api.payFine(id); toast('Fine marked as paid!'); loadFines(); loadDashboard(); }
+  catch(e) { toast('Error', 'error'); }
+}
+
+// ── Members ──────────────────────────────────────────────────
+async function loadMembers() {
+  const search = document.getElementById('memberSearch')?.value || '';
+  const status = document.getElementById('memberStatusFilter')?.value || '';
+  let q = '?';
+  if (search) q += `search=${encodeURIComponent(search)}&`;
+  if (status) q += `status=${status}&`;
+  try {
+    const data = await api.members(q);
+    const rows = data.results ?? data;
+    document.getElementById('membersBody').innerHTML = rows.length ? rows.map(m => `
+      <tr>
+        <td>${m.member_id}</td>
+        <td><strong>${escHtml(m.full_name)}</strong></td>
+        <td>${escHtml(m.email)}</td>
+        <td>${escHtml(m.phone??'—')}</td>
+        <td>${escHtml(m.membership_type_name)}</td>
+        <td>${m.max_books_allowed}</td>
+        <td>${statusBadge(m.status)}</td>
+        <td>${formatDate(m.join_date)}</td>
+        <td>
+          <button class="btn btn-outline btn-sm" onclick="editMember(${m.member_id})">Edit</button>
+        </td>
+      </tr>
+    `).join('') : `<tr><td colspan="9"><div class="empty-state"><div class="empty-ico">👥</div><p>No members found</p></div></td></tr>`;
+  } catch(e) { toast('Failed to load members', 'error'); }
+}
+
+async function openMemberModal(id = null) {
+  editMemberId = id;
+  document.getElementById('memberModalTitle').textContent = id ? 'Edit Member' : 'Add Member';
+  const types = await api.membershipTypes();
+  document.getElementById('mType').innerHTML = (types.results??types).map(t => `<option value="${t.membership_type_id}">${escHtml(t.type_name)}</option>`).join('');
+  if (id) {
+    const m = await api.member(id);
+    document.getElementById('mName').value    = m.full_name;
+    document.getElementById('mEmail').value   = m.email;
+    document.getElementById('mPhone').value   = m.phone ?? '';
+    document.getElementById('mAddress').value = m.address ?? '';
+    document.getElementById('mStatus').value  = m.status;
+    document.getElementById('mType').value    = m.membership_type;
+  } else {
+    ['mName','mEmail','mPhone','mAddress'].forEach(id => document.getElementById(id).value = '');
+  }
+  openModal('memberModal');
+}
+async function editMember(id) { await openMemberModal(id); }
+
+async function saveMember() {
+  const data = {
+    full_name:         document.getElementById('mName').value,
+    email:             document.getElementById('mEmail').value,
+    phone:             document.getElementById('mPhone').value || null,
+    address:           document.getElementById('mAddress').value || null,
+    status:            document.getElementById('mStatus').value,
+    membership_type:   +document.getElementById('mType').value,
+  };
+  try {
+    if (editMemberId) await api.updateMember(editMemberId, data);
+    else              await api.createMember(data);
+    toast(editMemberId ? 'Member updated!' : 'Member added!');
+    closeModal('memberModal'); loadMembers();
+  } catch(e) { toast('Error saving member', 'error'); }
+}
+
+// ── Staff ────────────────────────────────────────────────────
+async function loadStaff() {
+  const data = await api.staff();
+  document.getElementById('staffBody').innerHTML =
+    (data.results??data).map((s, i) => `
+      <tr>
+        <td>${s.staff_id}</td>
+        <td><strong>${escHtml(s.full_name)}</strong></td>
+        <td>${escHtml(s.job_title)}</td>
+        <td>${escHtml(s.email??'—')}</td>
+        <td>${escHtml(s.phone??'—')}</td>
+      </tr>
+    `).join('');
+}
+function openStaffModal() {
+  ['sfName','sfTitle','sfEmail','sfPhone'].forEach(id => document.getElementById(id).value='');
+  openModal('staffModal');
+}
+async function saveStaff() {
+  try {
+    await api.createStaff({
+      full_name: document.getElementById('sfName').value,
+      job_title: document.getElementById('sfTitle').value,
+      email:     document.getElementById('sfEmail').value || null,
+      phone:     document.getElementById('sfPhone').value || null,
+    });
+    toast('Staff added!'); closeModal('staffModal'); loadStaff();
+  } catch(e) { toast('Error', 'error'); }
+}
+
+// ── Users ────────────────────────────────────────────────────
+async function loadUsers() {
+  const data = await api.users();
+  document.getElementById('usersBody').innerHTML =
+    (data.results??data).map(u => `
+      <tr>
+        <td>${u.user_id}</td>
+        <td><strong>${escHtml(u.username)}</strong></td>
+        <td>${escHtml(u.email)}</td>
+        <td>${statusBadge(u.role_name)}</td>
+        <td>${statusBadge(u.is_active ? 'active' : 'inactive')}</td>
+        <td>${formatDate(u.created_at)}</td>
+      </tr>
+    `).join('');
+}
+async function openUserModal() {
+  const [roles, members, staffList] = await Promise.all([api.roles?.() ?? apiFetch('/roles/'), api.members(), api.staff()]);
+  document.getElementById('uRole').innerHTML = (roles.results??roles).map(r => `<option value="${r.role_id}">${r.role_name}</option>`).join('');
+  document.getElementById('uMember').innerHTML = '<option value="">— None —</option>' + (members.results??members).map(m => `<option value="${m.member_id}">${escHtml(m.full_name)}</option>`).join('');
+  document.getElementById('uStaff').innerHTML  = '<option value="">— None —</option>' + (staffList.results??staffList).map(s => `<option value="${s.staff_id}">${escHtml(s.full_name)}</option>`).join('');
+  ['uUsername','uEmail','uPassword'].forEach(id => document.getElementById(id).value='');
+  openModal('userModal');
+}
+async function saveUser() {
+  const data = {
+    username: document.getElementById('uUsername').value,
+    email:    document.getElementById('uEmail').value,
+    password: document.getElementById('uPassword').value,
+    role:     +document.getElementById('uRole').value,
+    member:   document.getElementById('uMember').value || null,
+    staff:    document.getElementById('uStaff').value  || null,
+  };
+  try {
+    await api.createUser(data);
+    toast('User created!'); closeModal('userModal'); loadUsers();
+  } catch(e) { toast('Error creating user', 'error'); }
+}
+
+// ── Modal helpers ────────────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Close modals on backdrop click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) overlay.classList.remove('open');
+  });
+});
+</script>
+</body>
+</html>
